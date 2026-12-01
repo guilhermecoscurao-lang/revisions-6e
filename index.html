@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7ff">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Cap 6e">
+  <title>Cap 6e — mes révisions</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202447;
+      --muted: #68708f;
+      --paper: #fff;
+      --canvas: #f5f7ff;
+      --line: #e7e9f4;
+      --purple: #6754d9;
+      --purple-dark: #4c3bb6;
+      --lavender: #eeeaff;
+      --mint: #e3f8ef;
+      --sun: #fff3cd;
+      --pink: #fff0f2;
+      --shadow: 0 12px 35px rgba(48, 47, 105, .08);
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+      outline: 3px solid #ffbd4a; outline-offset: 3px;
+    }
+    .app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      padding: 28px 18px; background: #fff; border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 30px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; }
+    .brand-mark {
+      width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px;
+      background: var(--lavender); font-size: 23px;
+    }
+    .brand strong { display: block; font-size: 18px; letter-spacing: -.4px; }
+    .brand small { color: var(--muted); font-size: 12px; }
+    .nav-label { color: #9a9eb4; font-size: 10px; font-weight: 800; letter-spacing: 1.3px; padding: 0 12px; }
+    nav { display: grid; gap: 7px; }
+    .nav-button {
+      display: flex; align-items: center; gap: 12px; border: 0; background: transparent;
+      color: #626985; text-align: left; width: 100%; padding: 12px 13px; border-radius: 12px;
+      font-weight: 700; transition: .15s ease;
+    }
+    .nav-button:hover { background: #f7f6ff; color: var(--purple-dark); }
+    .nav-button[aria-current="page"] { color: var(--purple-dark); background: var(--lavender); }
+    .nav-icon { width: 23px; text-align: center; font-size: 18px; }
+    .side-note {
+      margin-top: auto; padding: 16px; border-radius: 17px; background: #f2f8ff;
+      color: #49577b; font-size: 13px; line-height: 1.5;
+    }
+    .side-note strong { display: block; margin-bottom: 5px; }
+    main { min-width: 0; padding: 28px clamp(18px, 4vw, 58px) 50px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
+    .school-year { color: var(--muted); font-size: 13px; font-weight: 700; }
+    .period-control { display: flex; align-items: center; gap: 9px; }
+    .period-control label { color: var(--muted); font-size: 13px; }
+    select {
+      border: 1px solid var(--line); background: var(--paper); color: var(--ink);
+      border-radius: 11px; padding: 10px 34px 10px 12px; font-weight: 700;
+    }
+    .view { display: none; }
+    .view.active { display: block; animation: appear .2s ease-out; }
+    @keyframes appear { from { opacity: .5; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .eyebrow { color: var(--purple); font-size: 11px; font-weight: 900; letter-spacing: 1.4px; text-transform: uppercase; }
+    h1 { margin: 9px 0 9px; font-size: clamp(29px, 4vw, 42px); letter-spacing: -1.5px; }
+    h2 { margin: 0; font-size: 22px; letter-spacing: -.5px; }
+    h3 { margin: 0; font-size: 17px; }
+    p { line-height: 1.6; }
+    .intro { max-width: 670px; margin: 0; color: var(--muted); font-size: 16px; }
+    .hero {
+      position: relative; overflow: hidden; background: linear-gradient(120deg, #fff 5%, #f0edff 100%);
+      border: 1px solid #ebe8ff; border-radius: 23px; padding: clamp(24px, 4vw, 40px);
+      box-shadow: var(--shadow);
+    }
+    .hero:after { content: "🚀"; position: absolute; right: 7%; bottom: -6px; font-size: clamp(60px, 10vw, 112px); transform: rotate(-12deg); opacity: .94; }
+    .hero-copy { position: relative; z-index: 1; max-width: 600px; }
+    .hero .intro { max-width: 500px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 21px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0;
+      border-radius: 12px; padding: 12px 16px; font-weight: 800; transition: transform .12s, background .12s;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button.primary { color: white; background: var(--purple); box-shadow: 0 5px 13px #6754d933; }
+    .button.primary:hover { background: var(--purple-dark); }
+    .button.secondary { background: #fff; color: var(--purple-dark); border: 1px solid #e6e1ff; }
+    .button:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 20px 0 30px; }
+    .stat {
+      display: flex; align-items: center; gap: 13px; background: white; padding: 16px;
+      border: 1px solid var(--line); border-radius: 16px;
+    }
+    .stat-icon { width: 42px; height: 42px; display: grid; place-items: center; background: var(--lavender); border-radius: 13px; font-size: 21px; }
+    .stat:nth-child(2) .stat-icon { background: var(--sun); }
+    .stat:nth-child(3) .stat-icon { background: var(--mint); }
+    .stat strong { display: block; font-size: 19px; }
+    .stat small { color: var(--muted); font-size: 12px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; margin: 32px 0 15px; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .timeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .period-card {
+      min-height: 117px; padding: 14px; border-radius: 15px; background: #fff; border: 1px solid var(--line);
+      text-align: left; color: var(--ink); transition: .15s;
+    }
+    .period-card:hover { border-color: #b7adff; transform: translateY(-2px); }
+    .period-card.selected { border: 2px solid var(--purple); background: #f7f5ff; padding: 13px; }
+    .period-card .period-date { color: var(--muted); font-size: 11px; }
+    .period-card strong { display: block; margin: 6px 0; }
+    .period-card small { color: var(--purple-dark); font-size: 11px; font-weight: 800; }
+    .subject-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .subject-card {
+      display: flex; flex-direction: column; align-items: flex-start; background: white; border: 1px solid var(--line);
+      border-radius: 17px; padding: 19px; min-height: 171px; text-align: left; color: var(--ink);
+      transition: .15s;
+    }
+    .subject-card:hover { border-color: #b7adff; box-shadow: var(--shadow); transform: translateY(-2px); }
+    .subject-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .subject-emoji { font-size: 24px; }
+    .pill { font-size: 10px; font-weight: 800; color: var(--purple-dark); background: var(--lavender); padding: 6px 9px; border-radius: 50px; }
+    .subject-card strong { margin-top: 12px; }
+    .subject-card p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .subject-card .open-hint { margin-top: auto; padding-top: 12px; font-size: 12px; font-weight: 800; color: var(--purple-dark); }
+    .sheet-layout { display: grid; grid-template-columns: 285px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 24px; }
+    .sheet-list, .sheet-content, .exercise-panel, .game-panel {
+      background: white; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 5px 20px #2c2d5a08;
+    }
+    .sheet-list { padding: 12px; }
+    .add-sheet {
+      width: 100%; margin: 7px 0 3px; border: 1.5px dashed #bdb5ed; background: #faf9ff;
+      color: var(--purple-dark); border-radius: 11px; padding: 11px; font-weight: 800;
+    }
+    .sheet-form {
+      display: grid; gap: 10px; margin-top: 10px; background: #faf9ff; border: 1px solid #e7e3ff;
+      border-radius: 13px; padding: 13px;
+    }
+    .sheet-form label { display: grid; gap: 5px; color: #555b78; font-size: 12px; font-weight: 800; }
+    .sheet-form input, .sheet-form textarea, .sheet-form select {
+      width: 100%; border: 1px solid #dddff0; background: white; color: var(--ink);
+      border-radius: 9px; padding: 9px 10px; font-weight: 600;
+    }
+    .sheet-form textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+    .form-message { min-height: 18px; color: #198252; font-size: 12px; font-weight: 800; }
+    .custom-pill { display: inline-flex; gap: 5px; align-items: center; color: #8c5a10; background: #fff3cf; }
+    .sheet-list-item {
+      width: 100%; display: block; text-align: left; border: 0; padding: 12px; border-radius: 11px;
+      background: transparent; color: var(--ink);
+    }
+    .sheet-list-item:hover, .sheet-list-item.selected { background: #f3f1ff; }
+    .sheet-list-item small { color: var(--muted); display: block; margin-bottom: 4px; }
+    .sheet-list-item strong { font-size: 13px; }
+    .sheet-content { padding: clamp(20px, 4vw, 35px); }
+    .lesson-lead { color: var(--muted); margin: 8px 0 22px; }
+    .lesson-box { border-radius: 14px; padding: 17px; background: #f7f6ff; margin: 12px 0; }
+    .lesson-box.tip { background: #fff8df; }
+    .lesson-box h3 { font-size: 14px; margin-bottom: 7px; }
+    .lesson-box p { margin: 0; font-size: 14px; }
+    .lesson-points { padding-left: 20px; margin: 8px 0 0; color: #454b69; line-height: 1.8; }
+    .exercise-panel, .game-panel { padding: clamp(20px, 4vw, 34px); max-width: 760px; margin-top: 22px; }
+    .question-meta { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 20px; }
+    .question-count { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .question { font-size: clamp(18px, 2.8vw, 24px); font-weight: 800; line-height: 1.4; margin: 8px 0 20px; }
+    .answer-list { display: grid; gap: 10px; }
+    .answer {
+      text-align: left; background: white; color: var(--ink); border: 1.5px solid var(--line);
+      padding: 13px 15px; border-radius: 12px; font-weight: 700; transition: .12s;
+    }
+    .answer:hover:not(:disabled) { border-color: #a79aff; background: #faf9ff; }
+    .answer.correct { border-color: #45b783; background: #ebfaf2; color: #186c49; }
+    .answer.wrong { border-color: #ec8490; background: #fff0f2; color: #a1394a; }
+    .feedback { min-height: 30px; margin: 14px 0 4px; font-size: 14px; font-weight: 800; }
+    .feedback.good { color: #198252; }
+    .feedback.try { color: #b4515d; }
+    .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .progress-track { height: 9px; border-radius: 20px; background: #eeeff5; overflow: hidden; margin: 8px 0 22px; }
+    .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, #6754d9, #9b8cff); transition: width .25s ease; border-radius: inherit; }
+    .empty-note { padding: 24px; text-align: center; color: var(--muted); background: white; border: 1px dashed #d9dced; border-radius: 16px; }
+    .fine-print { margin-top: 28px; color: #858aa2; font-size: 11px; line-height: 1.6; }
+    .mobile-brand { display: none; }
+    .install-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      margin: -12px 0 22px; padding: 11px 12px 11px 15px; border: 1px solid #ddd7ff;
+      background: #fff; border-radius: 14px; color: #555b78; font-size: 13px;
+    }
+    .install-banner.visible { display: flex; }
+    .install-banner strong { color: var(--ink); }
+    .install-banner .button { padding: 9px 12px; white-space: nowrap; }
+    .offline-message {
+      display: none; margin: -12px 0 22px; padding: 10px 14px; border-radius: 12px;
+      background: #fff3cf; color: #80591e; font-size: 13px;
+    }
+    .offline-message.visible { display: block; }
+    @media (max-width: 820px) {
+      .app { grid-template-columns: 1fr; }
+      aside { position: sticky; z-index: 5; top: 0; padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line); }
+      .brand { display: none; }
+      .nav-label, .side-note { display: none; }
+      nav { display: flex; justify-content: space-between; gap: 3px; }
+      .nav-button { justify-content: center; gap: 5px; padding: 9px 8px; font-size: 11px; }
+      .nav-icon { font-size: 16px; width: auto; }
+      main { padding-top: 18px; }
+      .sheet-layout { grid-template-columns: 1fr; }
+      .sheet-list { display: flex; overflow-x: auto; gap: 5px; }
+      .sheet-list-item { min-width: 170px; }
+    }
+    @media (max-width: 570px) {
+      .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 20px; }
+      .hero:after { right: 2%; font-size: 62px; opacity: .45; }
+      .hero-copy { max-width: 100%; }
+      .stats { gap: 7px; }
+      .stat { display: block; padding: 11px; }
+      .stat-icon { width: 34px; height: 34px; margin-bottom: 7px; font-size: 17px; }
+      .stat strong { font-size: 17px; }
+      .stat small { font-size: 10px; }
+      .timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .period-card:last-child { grid-column: span 2; }
+      .subject-grid { grid-template-columns: 1fr; }
+      .section-heading { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside aria-label="Navigation principale">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">🧭</div><div><strong>Cap 6e</strong><small>Mes révisions, à mon rythme</small></div></div>
+      <div class="nav-label">MON ESPACE</div>
+      <nav>
+        <button class="nav-button" data-view="home" aria-current="page"><span class="nav-icon">🏠</span>Accueil</button>
+        <button class="nav-button" data-view="sheets"><span class="nav-icon">📚</span>Fiches de cours</button>
+        <button class="nav-button" data-view="daily"><span class="nav-icon">✏️</span>Exercice du jour</button>
+        <button class="nav-button" data-view="game"><span class="nav-icon">🎮</span>Mini-jeu</button>
+      </nav>
+      <div class="side-note"><strong>🌱 Petit conseil</strong>Un peu de révision souvent, c'est plus facile qu'une grosse séance à la dernière minute !</div>
+    </aside>
+    <main>
+      <div class="topbar">
+        <div class="school-year">Année scolaire 2026–2027 · Niveau 6e</div>
+        <div class="period-control"><label for="period-select">Ma période :</label><select id="period-select" aria-label="Choisir la période scolaire"></select></div>
+      </div>
+      <div class="offline-message" id="offline-message" role="status">Tu es hors ligne. Les fiches déjà chargées restent disponibles dans cette application.</div>
+      <div class="install-banner" id="install-banner" role="status">
+        <span><strong>Installe Cap 6e</strong><br>Accès rapide depuis ton écran d'accueil.</span>
+        <button class="button primary" id="install-button" type="button">Installer</button>
+      </div>
+
+      <section id="home-view" class="view active" aria-labelledby="home-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="eyebrow" id="home-eyebrow">Prête pour apprendre ?</div>
+            <h1 id="home-title">Bienvenue dans ta base de révisions !</h1>
+            <p class="intro" id="home-intro"></p>
+            <div class="hero-actions">
+              <button class="button primary" data-go="daily">✏️ Faire mon exercice</button>
+              <button class="button secondary" data-go="sheets">📖 Ouvrir les fiches</button>
+            </div>
+          </div>
+        </div>
+        <div class="stats" aria-label="Ma progression">
+          <div class="stat"><div class="stat-icon">✅</div><div><strong id="stat-done">0</strong><small>exercices réussis</small></div></div>
+          <div class="stat"><div class="stat-icon">⭐</div><div><strong id="stat-points">0</strong><small>étoiles gagnées</small></div></div>
+          <div class="stat"><div class="stat-icon">📘</div><div><strong id="stat-sheets">0</strong><small>fiches consultées</small></div></div>
+        </div>
+        <div class="section-heading"><div><h2>Le chemin de ton année</h2><p>Choisis une période pour voir les notions prévues.</p></div></div>
+        <div class="timeline" id="timeline" aria-label="Progression de l'année"></div>
+        <div class="section-heading"><div><h2 id="subjects-title">Au programme</h2><p>5 matières, des petites étapes pour progresser.</p></div></div>
+        <div class="subject-grid" id="subject-grid"></div>
+        <p class="fine-print">La progression est indicative et suit un parcours courant de 6e. Chaque classe avance à son rythme : les notions et leur ordre peuvent varier selon les cours de ta professeure ou de ton professeur.</p>
+      </section>
+
+      <section id="sheets-view" class="view" aria-labelledby="sheets-title">
+        <div class="eyebrow">Comprendre avant de s'entraîner</div>
+        <h1 id="sheets-title">Mes fiches de cours</h1>
+        <p class="intro" id="sheets-intro"></p>
+        <div class="sheet-layout"><div class="sheet-list" id="sheet-list" aria-label="Liste des fiches"></div><article class="sheet-content" id="sheet-content" aria-live="polite"></article></div>
+      </section>
+
+      <section id="daily-view" class="view" aria-labelledby="daily-title">
+        <div class="eyebrow">Un petit défi chaque jour</div>
+        <h1 id="daily-title">L'exercice du jour</h1>
+        <p class="intro" id="daily-intro"></p>
+        <div class="exercise-panel" id="daily-panel"></div>
+      </section>
+
+      <section id="game-view" class="view" aria-labelledby="game-title">
+        <div class="eyebrow">Prête au décollage ?</div>
+        <h1 id="game-title">La fusée des révisions</h1>
+        <p class="intro">Réponds à 5 questions. Chaque bonne réponse propulse ta fusée un peu plus haut !</p>
+        <div class="game-panel" id="game-panel"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+    "use strict";
+    const periods = [
+      { id: 1, title: "Période 1", dates: "Septembre – octobre", focus: "Les bons repères" },
+      { id: 2, title: "Période 2", dates: "Novembre – décembre", focus: "Je consolide" },
+      { id: 3, title: "Période 3", dates: "Janvier – février", focus: "Je progresse" },
+      { id: 4, title: "Période 4", dates: "Mars – avril", focus: "Je m'entraîne" },
+      { id: 5, title: "Période 5", dates: "Mai – juillet", focus: "Je révise et je réussis" }
+    ];
+    const subjects = {
+      francais: { name: "Français", emoji: "📚" },
+      maths: { name: "Mathématiques", emoji: "🔢" },
+      histoire: { name: "Histoire-géographie", emoji: "🌍" },
+      sciences: { name: "Sciences", emoji: "🔬" },
+      anglais: { name: "Anglais", emoji: "🇬🇧" }
+    };
+    const lessons = [
+      { p:1,s:"francais",title:"Les classes de mots",lead:"Les mots ont des rôles différents dans une phrase.",body:"Le nom désigne une personne, un animal, un lieu ou une chose. Le déterminant se place devant le nom. Le verbe indique souvent une action ou un état. L'adjectif donne une précision sur le nom.",tip:"Astuce : dans « Le petit chat dort », chat est le nom, le est le déterminant, petit est l'adjectif et dort est le verbe.",q:"Dans « La grande porte s'ouvre », quel mot est un adjectif ?",choices:["porte","grande","s'ouvre"],answer:1},
+      { p:1,s:"maths",title:"Nombres entiers et décimaux",lead:"Lire, écrire et comparer les nombres.",body:"Dans 4 582, le chiffre 5 représente cinq centaines. Dans 3,47, le chiffre 4 représente quatre dixièmes. Pour comparer des décimaux, on compare d'abord les parties entières, puis les chiffres après la virgule.",tip:"On peut ajouter des zéros à droite sans changer la valeur : 2,5 = 2,50.",q:"Quel nombre est le plus grand ?",choices:["6,08","6,8","6,18"],answer:1},
+      { p:1,s:"histoire",title:"Les premières traces de l'humanité",lead:"L'histoire commence avec les traces laissées par les humains.",body:"Les humains préhistoriques sont des chasseurs-cueilleurs. Ils fabriquent des outils, maîtrisent progressivement le feu et créent des peintures dans des grottes. Les archéologues étudient les objets et les vestiges pour comprendre leur vie.",tip:"La Préhistoire se termine avec l'invention de l'écriture, vers 3 300 avant J.-C.",q:"Quel métier étudie les vestiges du passé ?",choices:["Astronome","Archéologue","Navigateur"],answer:1},
+      { p:1,s:"sciences",title:"Observer et décrire la matière",lead:"Tout ce qui nous entoure est constitué de matière.",body:"Un objet peut être solide, liquide ou gazeux. Un solide garde sa forme, un liquide prend la forme du récipient et un gaz occupe tout l'espace disponible. Pour décrire une matière, on peut observer sa couleur, sa texture ou sa transparence.",tip:"L'eau peut exister sous trois états : glace (solide), eau liquide et vapeur d'eau (gaz).",q:"Quel état prend la forme du récipient ?",choices:["Solide","Liquide","Le solide et le gaz"],answer:1},
+      { p:1,s:"anglais",title:"Se présenter en anglais",lead:"Quelques phrases pour dire qui l'on est.",body:"Pour se présenter, on peut dire « Hello, my name is… » (Bonjour, je m'appelle…), « I am eleven » (J'ai onze ans) et « I live in… » (J'habite à…). En anglais, « I » s'écrit toujours avec une majuscule.",tip:"« How are you? » signifie « Comment vas-tu ? ». On peut répondre « I'm fine, thank you! ».",q:"Comment dit-on « Je m'appelle Léa » ?",choices:["My name is Léa.","I have Léa.","I am called to Léa."],answer:0},
+
+      { p:2,s:"francais",title:"Le sujet et le verbe",lead:"Le sujet indique qui fait l'action ou de qui l'on parle.",body:"Pour trouver le sujet, on peut encadrer le verbe par « c'est… qui » ou poser la question « qui est-ce qui ? ». Le verbe s'accorde avec son sujet : « Les élèves lisent », « L'élève lit ».",tip:"Le sujet peut être un nom, un groupe de mots ou un pronom : « Elle chante. »",q:"Dans « Les petits oiseaux chantent », quel est le sujet ?",choices:["petits","Les petits oiseaux","chantent"],answer:1},
+      { p:2,s:"maths",title:"Fractions : partager et repérer",lead:"Une fraction représente des parts égales d'une unité.",body:"Dans 3/4, le dénominateur 4 indique que l'unité est partagée en quatre parts égales. Le numérateur 3 indique que l'on prend trois de ces parts. Une fraction peut aussi repérer un point sur une demi-droite graduée.",tip:"Pour comparer des fractions de même dénominateur, compare les numérateurs : 5/8 > 3/8.",q:"Dans la fraction 2/5, que représente le nombre 5 ?",choices:["Les parts prises","Les parts égales de l'unité","Le nombre d'unités"],answer:1},
+      { p:2,s:"histoire",title:"La longue histoire de l'humanité",lead:"Les premiers humains apparaissent en Afrique puis peuplent progressivement la Terre.",body:"Les humains préhistoriques se déplacent pour trouver leur nourriture. Ils chassent, pêchent et cueillent des plantes. La découverte de nouveaux outils et la maîtrise du feu transforment leurs modes de vie.",tip:"Une frise chronologique place les événements dans l'ordre et distingue souvent les dates avant et après J.-C.",q:"Où les premiers humains sont-ils apparus ?",choices:["En Afrique","En Amérique","En Océanie"],answer:0},
+      { p:2,s:"sciences",title:"Le peuplement des milieux",lead:"Les êtres vivants sont adaptés aux milieux où ils vivent.",body:"Un milieu de vie comprend des éléments comme l'eau, la lumière, la température et le sol. Les animaux et les végétaux ont des besoins. Un même milieu peut changer au fil des saisons ou sous l'effet des activités humaines.",tip:"Pour étudier un milieu, on observe les êtres vivants et leurs conditions de vie sans les déranger.",q:"Lequel est un élément non vivant d'un milieu ?",choices:["Un escargot","Un chêne","La lumière"],answer:2},
+      { p:2,s:"anglais",title:"Les goûts et les loisirs",lead:"Dire ce que l'on aime ou n'aime pas.",body:"« I like » signifie « j'aime » et « I don't like » signifie « je n'aime pas ». On peut ajouter une activité : « I like reading » (J'aime lire), « I like football » (J'aime le football).",tip:"Pour demander « Qu'est-ce que tu aimes ? », on dit « What do you like? »",q:"Que signifie « I don't like swimming » ?",choices:["J'aime nager.","Je n'aime pas nager.","Je ne sais pas nager."],answer:1},
+
+      { p:3,s:"francais",title:"Le groupe nominal",lead:"Le groupe nominal s'organise autour d'un nom.",body:"Un groupe nominal contient au minimum un déterminant et un nom : « la forêt ». On peut l'enrichir avec un adjectif ou un complément du nom : « la grande forêt de pins ». Le nom principal est le noyau du groupe.",tip:"Dans un groupe nominal, le déterminant et l'adjectif s'accordent avec le nom en genre et en nombre.",q:"Quel est le noyau de « les jolies fleurs rouges » ?",choices:["jolies","fleurs","rouges"],answer:1},
+      { p:3,s:"maths",title:"Multiplication et division",lead:"La multiplication permet de calculer des groupes égaux.",body:"4 × 6 signifie 4 groupes de 6, soit 24. La division partage une quantité en parts égales ou cherche combien de fois un nombre est contenu dans un autre. La multiplication et la division sont des opérations inverses.",tip:"Vérifie une division avec une multiplication : si 35 ÷ 5 = 7, alors 7 × 5 = 35.",q:"Combien font 8 × 7 ?",choices:["54","56","64"],answer:1},
+      { p:3,s:"histoire",title:"La révolution néolithique",lead:"À partir du Néolithique, les humains deviennent progressivement agriculteurs.",body:"Ils cultivent des plantes et élèvent des animaux. Une partie des humains se sédentarise et construit des villages. Ces changements transforment les paysages et la manière de se nourrir.",tip:"« Sédentaire » signifie qu'on habite durablement au même endroit.",q:"Que signifie « se sédentariser » ?",choices:["Habiter durablement au même endroit","Voyager sur les mers","Vivre uniquement de la chasse"],answer:0},
+      { p:3,s:"sciences",title:"Classer les êtres vivants",lead:"On classe les êtres vivants en observant les caractères qu'ils partagent.",body:"Des animaux qui possèdent des plumes ont un caractère commun : ils appartiennent au groupe des oiseaux. On peut comparer des caractères visibles pour construire des groupes emboîtés.",tip:"On classe les êtres vivants selon ce qu'ils ont en commun, et non selon l'endroit où ils vivent.",q:"Quel caractère possède un oiseau ?",choices:["Des plumes","Des poils","Des écailles de poisson"],answer:0},
+      { p:3,s:"anglais",title:"La famille et les descriptions",lead:"Présenter les personnes de sa famille et les décrire.",body:"« My mother » signifie « ma mère », « my brother » signifie « mon frère ». Pour décrire quelqu'un : « He is tall » (Il est grand), « She has blue eyes » (Elle a les yeux bleus).",tip:"« He » désigne « il » et « she » désigne « elle ».",q:"Comment dit-on « ma sœur » en anglais ?",choices:["My sister","My cousin","My brother"],answer:0},
+
+      { p:4,s:"francais",title:"Le présent des verbes",lead:"Au présent, la terminaison du verbe dépend du sujet.",body:"Les verbes en -er comme chanter ont souvent les terminaisons -e, -es, -e, -ons, -ez, -ent. Attention : les terminaisons de « il chante » et « ils chantent » ne s'entendent pas toujours de la même façon.",tip:"Les verbes être, avoir et aller sont très fréquents et se conjuguent de façon particulière : je suis, j'ai, je vais.",q:"Quelle phrase est correctement écrite ?",choices:["Nous joue dans la cour.","Nous jouons dans la cour.","Nous jouez dans la cour."],answer:1},
+      { p:4,s:"maths",title:"Périmètres et mesures",lead:"Le périmètre est la longueur du contour d'une figure.",body:"Pour un rectangle, on additionne ses quatre côtés : longueur + largeur + longueur + largeur. Les longueurs doivent être exprimées dans la même unité. Le périmètre s'exprime avec des unités de longueur, comme le cm ou le m.",tip:"Un rectangle de 5 cm sur 3 cm a un périmètre de 5 + 3 + 5 + 3 = 16 cm.",q:"Quel est le périmètre d'un carré de côté 4 cm ?",choices:["8 cm","12 cm","16 cm"],answer:2},
+      { p:4,s:"histoire",title:"Habiter une métropole",lead:"Une métropole est une grande ville qui concentre habitants et activités.",body:"Les habitants d'une métropole vivent dans différents quartiers et se déplacent pour travailler, étudier ou se divertir. Les paysages urbains sont variés : centre-ville, quartiers résidentiels, zones d'activités et espaces verts.",tip:"En géographie, un paysage s'observe et se décrit avec des mots précis.",q:"Qu'est-ce qu'une métropole ?",choices:["Une grande ville qui concentre des activités","Un petit village agricole","Une chaîne de montagnes"],answer:0},
+      { p:4,s:"sciences",title:"Les besoins des végétaux",lead:"Pour grandir, une plante a besoin de conditions favorables.",body:"Une plante verte a besoin de lumière, d'eau, de sels minéraux et de dioxyde de carbone. Les racines absorbent l'eau et les sels minéraux du sol. Les feuilles captent la lumière.",tip:"Dans une expérience, ne change qu'un seul paramètre à la fois pour comprendre son effet.",q:"Quelle partie de la plante absorbe surtout l'eau du sol ?",choices:["Les fleurs","Les racines","Les fruits"],answer:1},
+      { p:4,s:"anglais",title:"La journée et l'heure",lead:"Parler de ses habitudes et de l'heure.",body:"« I get up » signifie « je me lève », « I go to school » signifie « je vais à l'école ». Pour l'heure pile, on dit « It's three o'clock » (Il est trois heures).",tip:"« In the morning » signifie « le matin » et « in the evening » signifie « le soir ».",q:"Que signifie « I go to school » ?",choices:["Je rentre à la maison.","Je vais à l'école.","Je fais mes devoirs."],answer:1},
+
+      { p:5,s:"francais",title:"Raconter au passé",lead:"Le passé composé raconte souvent une action terminée.",body:"Le passé composé se forme avec l'auxiliaire être ou avoir au présent et le participe passé : « j'ai joué », « elle est partie ». Avec être, le participe passé s'accorde généralement avec le sujet.",tip:"Pour raconter, on peut utiliser des mots qui organisent le temps : d'abord, ensuite, enfin.",q:"Dans « Ils ont gagné », quel est l'auxiliaire ?",choices:["Ils","ont","gagné"],answer:1},
+      { p:5,s:"maths",title:"Aires et fractions",lead:"L'aire mesure la surface occupée par une figure.",body:"On peut mesurer une aire en comptant des unités carrées. Pour un rectangle, on calcule longueur × largeur. Attention à ne pas confondre l'aire (par exemple en cm²) et le périmètre (en cm).",tip:"Un rectangle de 4 cm sur 3 cm a une aire de 12 cm².",q:"Quelle unité convient pour mesurer une aire ?",choices:["cm","cm²","kg"],answer:1},
+      { p:5,s:"histoire",title:"Le monde des cités grecques",lead:"Dans l'Antiquité, les Grecs vivent dans des cités indépendantes.",body:"Chaque cité possède son territoire et ses lois. Athènes est connue pour son expérience de la démocratie, où une partie des citoyens participe aux décisions. Les citoyens ne représentent toutefois pas toute la population.",tip:"Une cité grecque est une ville et le territoire qui l'entoure.",q:"Quel mot désigne une ville grecque indépendante et son territoire ?",choices:["Un empire","Une cité","Une province"],answer:1},
+      { p:5,s:"sciences",title:"Le système solaire",lead:"La Terre est une planète du système solaire.",body:"Le système solaire comprend une étoile, le Soleil, et des objets qui tournent autour de lui, dont huit planètes. La Terre tourne sur elle-même en environ 24 heures et autour du Soleil en environ un an.",tip:"L'alternance du jour et de la nuit est liée à la rotation de la Terre sur elle-même.",q:"Autour de quel astre la Terre tourne-t-elle en un an ?",choices:["La Lune","Le Soleil","Mars"],answer:1},
+      { p:5,s:"anglais",title:"Les animaux et les saisons",lead:"Décrire un animal et parler du temps qu'il fait.",body:"« A rabbit » signifie « un lapin », « a bird » signifie « un oiseau ». Pour la météo : « It's sunny » (Il y a du soleil), « It's rainy » (Il pleut), « It's cold » (Il fait froid).",tip:"« What is the weather like? » signifie « Quel temps fait-il ? »",q:"Que signifie « It's sunny » ?",choices:["Il y a du soleil.","Il neige.","Il y a du vent."],answer:0}
+    ];
+    const progressKey = "cap6e-progress-v1";
+    const customSheetsKey = "cap6e-custom-sheets-v1";
+    const saved = JSON.parse(localStorage.getItem(progressKey) || '{"done":0,"points":0,"answered":[],"sheets":[]}');
+    let customSheets = JSON.parse(localStorage.getItem(customSheetsKey) || "[]");
+    let activePeriod = getCurrentPeriod();
+    let selectedLesson = null;
+    let dailyLesson = null;
+    let dailyAnswered = false;
+    let gameQuestions = [];
+    let gameIndex = 0;
+    let gameScore = 0;
+    let gameAnswered = false;
+
+    function getCurrentPeriod() {
+      const month = new Date().getMonth();
+      if (month >= 8 && month <= 9) return 1;
+      if (month >= 10 && month <= 11) return 2;
+      if (month >= 0 && month <= 1) return 3;
+      if (month >= 2 && month <= 3) return 4;
+      return 5;
+    }
+    function saveProgress() { localStorage.setItem(progressKey, JSON.stringify(saved)); renderStats(); }
+    function byPeriod(period) { return lessons.filter(item => item.p === period); }
+    function customByPeriod(period) { return customSheets.filter(item => item.p === period); }
+    function allLessonsByPeriod(period) { return [...customByPeriod(period), ...byPeriod(period)]; }
+    function currentPeriodInfo() { return periods.find(period => period.id === activePeriod); }
+    function renderStats() {
+      document.getElementById("stat-done").textContent = saved.done;
+      document.getElementById("stat-points").textContent = saved.points;
+      document.getElementById("stat-sheets").textContent = saved.sheets.length;
+    }
+    function populatePeriodSelect() {
+      const select = document.getElementById("period-select");
+      select.innerHTML = periods.map(period => `<option value="${period.id}">${period.title} · ${period.dates}</option>`).join("");
+      select.value = String(activePeriod);
+      select.addEventListener("change", () => {
+        activePeriod = Number(select.value);
+        renderHome();
+        updatePageCopy();
+        if (document.getElementById("sheets-view").classList.contains("active")) renderSheets();
+        if (document.getElementById("daily-view").classList.contains("active")) renderDaily();
+      });
+    }
+    function renderHome() {
+      const info = currentPeriodInfo();
+      document.getElementById("home-eyebrow").textContent = `${info.title} · ${info.dates}`;
+      document.getElementById("home-intro").textContent = `Cette période, on avance pas à pas : découvre les notions de ${info.focus.toLowerCase()} avec des fiches, des exercices et un jeu.`;
+      document.getElementById("subjects-title").textContent = `Au programme · ${info.title}`;
+      document.getElementById("timeline").innerHTML = periods.map(period => `<button class="period-card ${period.id === activePeriod ? "selected" : ""}" data-period="${period.id}" aria-pressed="${period.id === activePeriod}"><span class="period-date">${period.dates}</span><strong>${period.title}</strong><small>${period.focus}</small></button>`).join("");
+      document.querySelectorAll(".period-card").forEach(button => button.addEventListener("click", () => setPeriod(Number(button.dataset.period))));
+      document.getElementById("subject-grid").innerHTML = Object.entries(subjects).map(([key, subject]) => {
+        const topic = lessons.find(item => item.p === activePeriod && item.s === key);
+        return `<button class="subject-card" data-subject="${key}"><span class="subject-top"><span class="subject-emoji">${subject.emoji}</span><span class="pill">${topic ? "1 fiche" : "À venir"}</span></span><strong>${subject.name}</strong><p>${topic ? topic.title : "Une nouvelle notion à découvrir"}</p><span class="open-hint">Ouvrir les fiches →</span></button>`;
+      }).join("");
+      document.querySelectorAll(".subject-card").forEach(button => button.addEventListener("click", () => { selectedLesson = lessons.find(item => item.p === activePeriod && item.s === button.dataset.subject); showView("sheets"); renderSheets(); }));
+      renderStats();
+    }
+    function setPeriod(period) { activePeriod = period; document.getElementById("period-select").value = String(period); renderHome(); updatePageCopy(); }
+    function updatePageCopy() {
+      const info = currentPeriodInfo();
+      document.getElementById("sheets-intro").textContent = `Voici les fiches de ${info.title.toLowerCase()} (${info.dates}). Choisis une fiche à gauche, puis entraîne-toi avec sa question.`;
+      document.getElementById("daily-intro").textContent = `Un exercice pioché dans les notions de ${info.title.toLowerCase()}. Tu peux en refaire un autre quand tu veux !`;
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[character]);
+    }
+    function renderSheets() {
+      updatePageCopy();
+      const items = allLessonsByPeriod(activePeriod);
+      if (!selectedLesson || !items.includes(selectedLesson)) selectedLesson = items[0] || null;
+      const subjectOptions = Object.entries(subjects).map(([key, subject]) =>
+        `<option value="${key}">${subject.emoji} ${subject.name}</option>`
+      ).join("");
+      const periodOptions = periods.map(period =>
+        `<option value="${period.id}" ${period.id === activePeriod ? "selected" : ""}>${period.title} · ${period.dates}</option>`
+      ).join("");
+      document.getElementById("sheet-list").innerHTML =
+        `<button class="add-sheet" id="toggle-add-sheet">＋ Ajouter une fiche</button>
+        <form class="sheet-form" id="sheet-form" hidden>
+          <label>Matière
+            <select id="custom-subject" required>${subjectOptions}</select>
+          </label>
+          <label>Période
+            <select id="custom-period" required>${periodOptions}</select>
+          </label>
+          <label>Titre de la fiche
+            <input id="custom-title" type="text" maxlength="80" required placeholder="Exemple : Les aires">
+          </label>
+          <label>Contenu du cours
+            <textarea id="custom-content" maxlength="3000" required placeholder="Écris ici les définitions, règles ou exemples…"></textarea>
+          </label>
+          <div class="form-message" id="form-message" aria-live="polite"></div>
+          <button class="button primary" type="submit">Ajouter la fiche</button>
+          <button class="button secondary" type="button" id="cancel-add-sheet">Annuler</button>
+        </form>
+        ${items.map((item, index) =>
+          `<button class="sheet-list-item ${item === selectedLesson ? "selected" : ""}" data-index="${index}">
+            <small>${subjects[item.s].emoji} ${subjects[item.s].name}${item.custom ? " · Ma fiche" : ""}</small>
+            <strong>${escapeHtml(item.title)}</strong>
+          </button>`
+        ).join("")}`;
+      const toggleButton = document.getElementById("toggle-add-sheet");
+      const form = document.getElementById("sheet-form");
+      toggleButton.addEventListener("click", () => {
+        form.hidden = !form.hidden;
+        toggleButton.textContent = form.hidden ? "＋ Ajouter une fiche" : "Fermer le formulaire";
+        if (!form.hidden) document.getElementById("custom-title").focus();
+      });
+      document.getElementById("cancel-add-sheet").addEventListener("click", () => {
+        form.hidden = true;
+        toggleButton.textContent = "＋ Ajouter une fiche";
+      });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const subject = document.getElementById("custom-subject").value;
+        const period = Number(document.getElementById("custom-period").value);
+        const title = document.getElementById("custom-title").value.trim();
+        const content = document.getElementById("custom-content").value.trim();
+        if (!title || !content) {
+          document.getElementById("form-message").textContent = "Ajoute un titre et le contenu de ta fiche.";
+          return;
+        }
+        const newSheet = {
+          id: `custom-${Date.now()}`,
+          p: period,
+          s: subject,
+          title,
+          lead: "Fiche ajoutée pour mes cours.",
+          body: content,
+          tip: "Relis cette fiche tranquillement, puis explique la notion avec tes propres mots.",
+          custom: true
+        };
+        customSheets.unshift(newSheet);
+        localStorage.setItem(customSheetsKey, JSON.stringify(customSheets));
+        activePeriod = period;
+        document.getElementById("period-select").value = String(period);
+        selectedLesson = newSheet;
+        renderHome();
+        renderSheets();
+      });
+      document.querySelectorAll(".sheet-list-item").forEach(button => button.addEventListener("click", () => {
+        selectedLesson = items[Number(button.dataset.index)];
+        renderSheets();
+      }));
+      if (!selectedLesson) {
+        document.getElementById("sheet-content").innerHTML = `<div class="empty-note">Aucune fiche pour cette période. Ajoute ta première fiche avec le bouton ci-dessus.</div>`;
+        return;
+      }
+      saved.sheets = [...new Set([...saved.sheets, selectedLesson.title])];
+      saveProgress();
+      document.getElementById("sheet-content").innerHTML =
+        `<div class="eyebrow">${subjects[selectedLesson.s].emoji} ${subjects[selectedLesson.s].name} · ${periods[selectedLesson.p - 1].title}</div>
+        ${selectedLesson.custom ? '<div class="pill custom-pill">✍️ Ma fiche personnelle</div>' : ""}
+        <h2 style="margin-top:9px">${escapeHtml(selectedLesson.title)}</h2>
+        <p class="lesson-lead">${escapeHtml(selectedLesson.lead)}</p>
+        <div class="lesson-box"><h3>À retenir</h3><p>${escapeHtml(selectedLesson.body).replace(/\n/g, "<br>")}</p></div>
+        <div class="lesson-box tip"><h3>💡 Le petit truc en plus</h3><p>${escapeHtml(selectedLesson.tip)}</p></div>
+        ${selectedLesson.custom ? '<p class="fine-print">Cette fiche est enregistrée uniquement dans ce navigateur sur cet appareil.</p>' : '<div class="panel-actions"><button class="button primary" id="try-sheet">Je m\'entraîne sur cette fiche →</button></div>'}`;
+      if (!selectedLesson.custom) {
+        document.getElementById("try-sheet").addEventListener("click", () => { dailyLesson = selectedLesson; dailyAnswered = false; showView("daily"); renderDaily(); });
+      }
+    }
+    function renderDaily() {
+      updatePageCopy();
+      const candidates = byPeriod(activePeriod);
+      if (!dailyLesson || dailyLesson.p !== activePeriod) dailyLesson = candidates[Math.floor(Math.random() * candidates.length)];
+      dailyAnswered = false;
+      document.getElementById("daily-panel").innerHTML = `<div class="question-meta"><span class="pill">${subjects[dailyLesson.s].emoji} ${subjects[dailyLesson.s].name}</span><span class="question-count">${periods[dailyLesson.p - 1].title} · Question express</span></div><div class="question">${dailyLesson.q}</div><div class="answer-list">${dailyLesson.choices.map((choice, index) => `<button class="answer" data-answer="${index}">${choice}</button>`).join("")}</div><div class="feedback" id="daily-feedback" aria-live="polite"></div><div class="panel-actions"><button class="button secondary" id="another-exercise">🔀 Un autre exercice</button><button class="button primary" id="daily-next" hidden>Continuer</button></div>`;
+      document.querySelectorAll("#daily-panel .answer").forEach(button => button.addEventListener("click", () => answerDaily(Number(button.dataset.answer))));
+      document.getElementById("another-exercise").addEventListener("click", () => {
+        const alternatives = candidates.filter(item => item !== dailyLesson);
+        dailyLesson = alternatives.length ? alternatives[Math.floor(Math.random() * alternatives.length)] : candidates[0];
+        renderDaily();
+      });
+    }
+    function answerDaily(answer) {
+      if (dailyAnswered) return;
+      dailyAnswered = true;
+      const right = answer === dailyLesson.answer;
+      document.querySelectorAll("#daily-panel .answer").forEach((button, index) => { button.disabled = true; if (index === dailyLesson.answer) button.classList.add("correct"); else if (index === answer) button.classList.add("wrong"); });
+      const feedback = document.getElementById("daily-feedback");
+      feedback.className = `feedback ${right ? "good" : "try"}`;
+      feedback.textContent = right ? "Bravo, c'est la bonne réponse ! +1 étoile ⭐" : `Pas tout à fait. La bonne réponse était : ${dailyLesson.choices[dailyLesson.answer]}. Relis la fiche pour la retenir !`;
+      if (right) { saved.done += 1; saved.points += 1; saved.answered.push(dailyLesson.title); saveProgress(); }
+    }
+    function renderGame() {
+      const panel = document.getElementById("game-panel");
+      if (gameQuestions.length === 0 || gameIndex >= gameQuestions.length) {
+        panel.innerHTML = `<div class="eyebrow">Mission multi-matières</div><h2 style="margin-top:8px">Prête pour le décollage ?</h2><p>5 questions, plusieurs matières, et des étoiles à gagner. À toi de jouer !</p><div class="lesson-box"><h3>🚀 Comment jouer</h3><p>Choisis une réponse à chaque question. La fusée avance même si une question te fait réfléchir : l'important, c'est d'apprendre !</p></div><div class="panel-actions"><button class="button primary" id="start-game">Lancer la fusée 🚀</button></div>`;
+        document.getElementById("start-game").addEventListener("click", startGame);
+        return;
+      }
+      const question = gameQuestions[gameIndex];
+      panel.innerHTML = `<div class="question-meta"><span class="pill">${subjects[question.s].emoji} ${subjects[question.s].name}</span><span class="question-count">Question ${gameIndex + 1} sur ${gameQuestions.length} · ${gameScore} ⭐</span></div><div class="progress-track" role="progressbar" aria-label="Progression de la fusée" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${gameIndex}"><div class="progress-fill" style="width:${gameIndex / gameQuestions.length * 100}%"></div></div><div class="question">${question.q}</div><div class="answer-list">${question.choices.map((choice, index) => `<button class="answer" data-answer="${index}">${choice}</button>`).join("")}</div><div class="feedback" id="game-feedback" aria-live="polite"></div><div class="panel-actions"><button class="button primary" id="game-next" hidden>${gameIndex === gameQuestions.length - 1 ? "Voir le résultat ✨" : "Question suivante →"}</button></div>`;
+      document.querySelectorAll("#game-panel .answer").forEach(button => button.addEventListener("click", () => answerGame(Number(button.dataset.answer))));
+      document.getElementById("game-next").addEventListener("click", nextGameQuestion);
+    }
+    function startGame() {
+      const pool = [...lessons].sort(() => Math.random() - .5);
+      gameQuestions = pool.slice(0, 5);
+      gameIndex = 0; gameScore = 0; gameAnswered = false;
+      renderGame();
+    }
+    function answerGame(answer) {
+      if (gameAnswered) return;
+      gameAnswered = true;
+      const question = gameQuestions[gameIndex];
+      const right = answer === question.answer;
+      document.querySelectorAll("#game-panel .answer").forEach((button, index) => { button.disabled = true; if (index === question.answer) button.classList.add("correct"); else if (index === answer) button.classList.add("wrong"); });
+      const feedback = document.getElementById("game-feedback");
+      feedback.className = `feedback ${right ? "good" : "try"}`;
+      feedback.textContent = right ? "Bien joué ! Ta fusée prend de la hauteur 🌟" : `La bonne réponse était : ${question.choices[question.answer]}. Tu la connais maintenant !`;
+      if (right) gameScore += 1;
+      document.getElementById("game-next").hidden = false;
+    }
+    function nextGameQuestion() {
+      if (gameIndex < gameQuestions.length - 1) {
+        gameIndex += 1; gameAnswered = false; renderGame(); return;
+      }
+      saved.points += gameScore;
+      saved.done += gameScore;
+      saveProgress();
+      const message = gameScore === 5 ? "Incroyable, sans faute !" : gameScore >= 3 ? "Belle mission, tu as bien révisé !" : "Chaque question t'a appris quelque chose !";
+      document.getElementById("game-panel").innerHTML = `<div style="text-align:center;padding:15px 0 8px"><div style="font-size:58px" aria-hidden="true">${gameScore >= 3 ? "🚀" : "🌟"}</div><div class="eyebrow">Mission terminée</div><h2 style="margin:9px 0">${gameScore} / 5 bonnes réponses</h2><p>${message}<br>Tu gagnes <strong>${gameScore} étoile${gameScore > 1 ? "s" : ""}</strong> !</p><div class="panel-actions" style="justify-content:center"><button class="button primary" id="replay-game">Rejouer</button><button class="button secondary" id="back-home">Retour à l'accueil</button></div></div>`;
+      document.getElementById("replay-game").addEventListener("click", startGame);
+      document.getElementById("back-home").addEventListener("click", () => showView("home"));
+      gameQuestions = [];
+    }
+    function showView(name) {
+      document.querySelectorAll(".view").forEach(view => view.classList.toggle("active", view.id === `${name}-view`));
+      document.querySelectorAll(".nav-button").forEach(button => {
+        if (button.dataset.view === name) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      if (name === "sheets") renderSheets();
+      if (name === "daily") renderDaily();
+      if (name === "game") renderGame();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    document.querySelectorAll(".nav-button").forEach(button => button.addEventListener("click", () => showView(button.dataset.view)));
+    document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => showView(button.dataset.go)));
+
+    let deferredInstallPrompt = null;
+    const installBanner = document.getElementById("install-banner");
+    const installButton = document.getElementById("install-button");
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      installBanner.classList.add("visible");
+    });
+    installButton.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBanner.classList.remove("visible");
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      installBanner.classList.remove("visible");
+    });
+    const offlineMessage = document.getElementById("offline-message");
+    function updateOnlineStatus() {
+      offlineMessage.classList.toggle("visible", !navigator.onLine);
+    }
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+    updateOnlineStatus();
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+
+    populatePeriodSelect();
+    updatePageCopy();
+    renderHome();
+  </script>
+</body>
+</html>
