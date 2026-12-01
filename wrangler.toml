@@ -1,0 +1,15 @@
+name = "cap6e-gemini-assistant"
+main = "gemini-worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://guilhermecoscurao-lang.github.io"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "REMPLACER_PAR_UN_ENTIER_POSITIF"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
