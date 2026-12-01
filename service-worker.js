@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "cap-6e-v6";
+const CACHE_NAME = "cap-6e-v7";
 const APP_FILES = [
   "./",
   "./index.html",

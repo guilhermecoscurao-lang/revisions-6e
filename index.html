@@ -276,7 +276,7 @@
       <div class="nav-label">MON ESPACE</div>
       <nav>
         <button class="nav-button" data-view="home" aria-current="page"><span class="nav-icon">🏠</span>Accueil</button>
-        <button class="nav-button" data-view="sheets"><span class="nav-icon">📚</span>Fiches de cours</button>
+        <button class="nav-button" data-view="sheets"><span class="nav-icon">📚</span>Fiches et cours</button>
         <button class="nav-button" data-view="daily"><span class="nav-icon">✏️</span>Exercice du jour</button>
         <button class="nav-button" data-view="game"><span class="nav-icon">🎮</span>Mini-jeu</button>
         <button class="nav-button" data-view="assistant"><span class="nav-icon">🤖</span>Professeur IA</button>
@@ -320,12 +320,11 @@
 
       <section id="sheets-view" class="view" aria-labelledby="sheets-title">
         <div class="eyebrow">Comprendre avant de s'entraîner</div>
-        <h1 id="sheets-title">Mes fiches de cours</h1>
+        <h1 id="sheets-title">Mes fiches et cours</h1>
         <p class="intro" id="sheets-intro"></p>
-        <div class="sheet-layout"><div class="sheet-list" id="sheet-list" aria-label="Liste des fiches"></div><article class="sheet-content" id="sheet-content" aria-live="polite"></article></div>
         <section class="photo-library" aria-labelledby="photo-library-title">
           <div class="photo-library-header">
-            <div><h2 id="photo-library-title">Mes photos de cours</h2><p>Ajoute une photo de ta fiche papier ou choisis une image sur ton appareil.</p></div>
+            <div><h2 id="photo-library-title">Ajouter une photo à tes cours</h2><p>Choisis une matière, puis prends une photo de ta fiche ou sélectionne des images.</p></div>
             <label for="photo-subject">Matière :</label>
             <select class="photo-subject-select" id="photo-subject" aria-label="Matière des photos de cours"></select>
           </div>
@@ -339,6 +338,7 @@
           <p class="photo-status" id="photo-status" role="status" aria-live="polite"></p>
           <div class="photo-grid" id="photo-grid" aria-label="Photos de la matière sélectionnée"></div>
         </section>
+        <div class="sheet-layout"><div class="sheet-list" id="sheet-list" aria-label="Liste des fiches"></div><article class="sheet-content" id="sheet-content" aria-live="polite"></article></div>
       </section>
 
       <section id="daily-view" class="view" aria-labelledby="daily-title">
@@ -490,7 +490,7 @@
     function setPeriod(period) { activePeriod = period; document.getElementById("period-select").value = String(period); renderHome(); updatePageCopy(); }
     function updatePageCopy() {
       const info = currentPeriodInfo();
-      document.getElementById("sheets-intro").textContent = `Voici les fiches de ${info.title.toLowerCase()} (${info.dates}). Choisis une fiche à gauche, puis entraîne-toi avec sa question.`;
+      document.getElementById("sheets-intro").textContent = `Ajoute ou retrouve les photos de tes fiches, puis choisis une fiche du cours de ${info.title.toLowerCase()} (${info.dates}).`;
       document.getElementById("daily-intro").textContent = `Un exercice pioché dans les notions de ${info.title.toLowerCase()}. Tu peux en refaire un autre quand tu veux !`;
     }
     function escapeHtml(value) {
