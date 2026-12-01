@@ -701,7 +701,7 @@
       }
       const endpoint = getAssistantEndpoint();
       if (!endpoint) {
-        setAssistantAnswer("Le professeur IA n'est pas encore connecté. Ajoute l'adresse du backend fourni par ton coordinateur, sans mettre de clé dans cette application.", "error");
+        setAssistantAnswer("Le professeur IA n'est pas encore connecté. Demande à un adulte de terminer sa configuration.", "error");
         return;
       }
       const payload = { question };
