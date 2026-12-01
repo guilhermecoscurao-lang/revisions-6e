@@ -1,10 +1,13 @@
 "use strict";
 
-const CACHE_NAME = "cap-6e-v2";
+const CACHE_NAME = "cap-6e-v3";
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./apple-touch-icon.png",
+  "./icon-192.png",
+  "./icon-512.png",
   "./icon-192.svg",
   "./icon-512.svg"
 ];
