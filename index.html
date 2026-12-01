@@ -163,6 +163,29 @@
     .sheet-list-item small { color: var(--muted); display: block; margin-bottom: 4px; }
     .sheet-list-item strong { font-size: 13px; }
     .sheet-content { padding: clamp(20px, 4vw, 35px); }
+    .photo-library {
+      margin-top: 20px; padding: clamp(18px, 3vw, 26px); background: white;
+      border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 5px 20px #2c2d5a08;
+    }
+    .photo-library-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .photo-library-header p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+    .photo-controls { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0 10px; }
+    .photo-controls .button { min-height: 44px; }
+    .photo-controls[aria-busy="true"] { opacity: .6; }
+    .photo-controls[aria-busy="true"] label { pointer-events: none; }
+    .photo-subject-select { max-width: 100%; }
+    .photo-input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+    .photo-input:focus-visible + label { outline: 3px solid #ffbd4a; outline-offset: 3px; }
+    .photo-status { min-height: 20px; margin: 8px 0; color: var(--muted); font-size: 13px; }
+    .photo-status.error { color: #a1394a; font-weight: 800; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+    .photo-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .photo-card img { display: block; width: 100%; height: 180px; object-fit: cover; background: #f3f1ff; }
+    .photo-card-details { padding: 10px; }
+    .photo-card-details strong { display: block; overflow-wrap: anywhere; font-size: 13px; }
+    .photo-card-details small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .photo-delete { margin-top: 9px; border: 1px solid #f1cbd0; border-radius: 9px; padding: 7px 10px; background: #fff7f8; color: #9d3d4b; font-weight: 800; }
+    .photo-privacy { color: var(--muted); font-size: 12px; line-height: 1.5; }
     .lesson-lead { color: var(--muted); margin: 8px 0 22px; }
     .lesson-box { border-radius: 14px; padding: 17px; background: #f7f6ff; margin: 12px 0; }
     .lesson-box.tip { background: #fff8df; }
@@ -300,6 +323,22 @@
         <h1 id="sheets-title">Mes fiches de cours</h1>
         <p class="intro" id="sheets-intro"></p>
         <div class="sheet-layout"><div class="sheet-list" id="sheet-list" aria-label="Liste des fiches"></div><article class="sheet-content" id="sheet-content" aria-live="polite"></article></div>
+        <section class="photo-library" aria-labelledby="photo-library-title">
+          <div class="photo-library-header">
+            <div><h2 id="photo-library-title">Mes photos de cours</h2><p>Ajoute une photo de ta fiche papier ou choisis une image sur ton appareil.</p></div>
+            <label for="photo-subject">Matière :</label>
+            <select class="photo-subject-select" id="photo-subject" aria-label="Matière des photos de cours"></select>
+          </div>
+          <div class="photo-controls">
+            <input class="photo-input" id="photo-camera" type="file" accept="image/*" capture="environment" aria-label="Prendre une photo de fiche">
+            <label class="button primary" for="photo-camera">📷 Prendre une photo</label>
+            <input class="photo-input" id="photo-files" type="file" accept="image/*" multiple aria-label="Choisir des photos dans les fichiers">
+            <label class="button secondary" for="photo-files">🖼️ Choisir des photos</label>
+          </div>
+          <p class="photo-privacy">Tes photos restent dans le stockage de ce navigateur sur cet appareil. Elles ne sont pas envoyées au professeur IA ni à un autre service.</p>
+          <p class="photo-status" id="photo-status" role="status" aria-live="polite"></p>
+          <div class="photo-grid" id="photo-grid" aria-label="Photos de la matière sélectionnée"></div>
+        </section>
       </section>
 
       <section id="daily-view" class="view" aria-labelledby="daily-title">
@@ -388,10 +427,15 @@
     ];
     const progressKey = "cap6e-progress-v1";
     const customSheetsKey = "cap6e-custom-sheets-v1";
+    const coursePhotosDatabase = "cap6e-course-photos-v1";
     const saved = JSON.parse(localStorage.getItem(progressKey) || '{"done":0,"points":0,"answered":[],"sheets":[]}');
     let customSheets = JSON.parse(localStorage.getItem(customSheetsKey) || "[]");
     let activePeriod = getCurrentPeriod();
     let selectedLesson = null;
+    let selectedPhotoSubject = "francais";
+    let photoDatabasePromise = null;
+    let photoObjectUrls = [];
+    let photoRenderVersion = 0;
     let dailyLesson = null;
     let dailyAnswered = false;
     let gameQuestions = [];
@@ -440,7 +484,7 @@
         const topic = lessons.find(item => item.p === activePeriod && item.s === key);
         return `<button class="subject-card" data-subject="${key}"><span class="subject-top"><span class="subject-emoji">${subject.emoji}</span><span class="pill">${topic ? "1 fiche" : "À venir"}</span></span><strong>${subject.name}</strong><p>${topic ? topic.title : "Une nouvelle notion à découvrir"}</p><span class="open-hint">Ouvrir les fiches →</span></button>`;
       }).join("");
-      document.querySelectorAll(".subject-card").forEach(button => button.addEventListener("click", () => { selectedLesson = lessons.find(item => item.p === activePeriod && item.s === button.dataset.subject); showView("sheets"); renderSheets(); }));
+      document.querySelectorAll(".subject-card").forEach(button => button.addEventListener("click", () => { selectedPhotoSubject = button.dataset.subject; selectedLesson = lessons.find(item => item.p === activePeriod && item.s === button.dataset.subject); showView("sheets"); renderSheets(); }));
       renderStats();
     }
     function setPeriod(period) { activePeriod = period; document.getElementById("period-select").value = String(period); renderHome(); updatePageCopy(); }
@@ -454,6 +498,150 @@
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
       })[character]);
     }
+    function openPhotoDatabase() {
+      if (!("indexedDB" in window)) return Promise.reject(new Error("Le stockage des photos n'est pas disponible dans ce navigateur."));
+      if (!photoDatabasePromise) {
+        photoDatabasePromise = new Promise((resolve, reject) => {
+          const request = indexedDB.open(coursePhotosDatabase, 1);
+          request.onupgradeneeded = () => {
+            const store = request.result.createObjectStore("photos", { keyPath: "id" });
+            store.createIndex("subject", "subject");
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error("Impossible d'ouvrir le stockage des photos."));
+        });
+      }
+      return photoDatabasePromise;
+    }
+    async function getCoursePhotos(subject) {
+      const database = await openPhotoDatabase();
+      return new Promise((resolve, reject) => {
+        const request = database.transaction("photos", "readonly").objectStore("photos").index("subject").getAll(subject);
+        request.onsuccess = () => resolve(request.result.sort((a, b) => b.createdAt - a.createdAt));
+        request.onerror = () => reject(request.error || new Error("Impossible de lire les photos enregistrées."));
+      });
+    }
+    async function saveCoursePhotos(photos) {
+      const database = await openPhotoDatabase();
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction("photos", "readwrite");
+        const store = transaction.objectStore("photos");
+        photos.forEach(photo => store.add(photo));
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("Impossible d'enregistrer cette photo."));
+        transaction.onabort = () => reject(transaction.error || new Error("L'enregistrement de cette photo a été interrompu."));
+      });
+    }
+    async function deleteCoursePhoto(id) {
+      const database = await openPhotoDatabase();
+      return new Promise((resolve, reject) => {
+        const transaction = database.transaction("photos", "readwrite");
+        transaction.objectStore("photos").delete(id);
+        transaction.oncomplete = resolve;
+        transaction.onerror = () => reject(transaction.error || new Error("Impossible de supprimer cette photo."));
+        transaction.onabort = () => reject(transaction.error || new Error("La suppression de cette photo a été interrompue."));
+      });
+    }
+    async function renderCoursePhotos() {
+      const version = ++photoRenderVersion;
+      photoObjectUrls.forEach(url => URL.revokeObjectURL(url));
+      photoObjectUrls = [];
+      const grid = document.getElementById("photo-grid");
+      const status = document.getElementById("photo-status");
+      const subject = document.getElementById("photo-subject").value;
+      grid.innerHTML = "";
+      status.className = "photo-status";
+      try {
+        const photos = await getCoursePhotos(subject);
+        if (version !== photoRenderVersion) return;
+        const subjectName = subjects[subject].name;
+        document.getElementById("photo-library-title").textContent = `Mes photos de cours · ${subjectName}`;
+        if (!photos.length) {
+          status.textContent = `Aucune photo pour ${subjectName} pour le moment.`;
+          return;
+        }
+        status.textContent = `${photos.length} photo${photos.length > 1 ? "s" : ""} pour ${subjectName}.`;
+        grid.innerHTML = photos.map(photo => {
+          const url = URL.createObjectURL(photo.blob);
+          photoObjectUrls.push(url);
+          return `<article class="photo-card">
+            <img src="${url}" alt="Photo de la fiche ${escapeHtml(photo.title)} en ${escapeHtml(subjectName)}" loading="lazy">
+            <div class="photo-card-details">
+              <strong>${escapeHtml(photo.title)}</strong>
+              <small>${escapeHtml(subjectName)} · ${new Date(photo.createdAt).toLocaleDateString("fr-FR")}</small>
+              <button class="photo-delete" type="button" data-photo-id="${escapeHtml(photo.id)}" aria-label="Supprimer la photo ${escapeHtml(photo.title)}">Supprimer</button>
+            </div>
+          </article>`;
+        }).join("");
+        grid.querySelectorAll(".photo-delete").forEach(button => button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await deleteCoursePhoto(button.dataset.photoId);
+            await renderCoursePhotos();
+          } catch (error) {
+            status.className = "photo-status error";
+            status.textContent = error.message || "Impossible de supprimer cette photo.";
+            button.disabled = false;
+          }
+        }));
+      } catch (error) {
+        if (version !== photoRenderVersion) return;
+        status.className = "photo-status error";
+        status.textContent = error.message || "Impossible de charger les photos de cette matière.";
+      }
+    }
+    async function addCoursePhotos(files) {
+      const status = document.getElementById("photo-status");
+      const selectedFiles = Array.from(files);
+      if (!selectedFiles.length) return;
+      const invalidFiles = selectedFiles.filter(file => !file.type.startsWith("image/"));
+      if (invalidFiles.length) {
+        status.className = "photo-status error";
+        status.textContent = "Choisis uniquement des fichiers image.";
+        return;
+      }
+      const controls = document.querySelector(".photo-controls");
+      const subjectSelect = document.getElementById("photo-subject");
+      controls.setAttribute("aria-busy", "true");
+      document.getElementById("photo-camera").disabled = true;
+      document.getElementById("photo-files").disabled = true;
+      subjectSelect.disabled = true;
+      status.className = "photo-status";
+      status.textContent = `Enregistrement de ${selectedFiles.length} photo${selectedFiles.length > 1 ? "s" : ""}…`;
+      try {
+        const createdAt = Date.now();
+        await saveCoursePhotos(selectedFiles.map((file, index) => ({
+          id: globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          subject: subjectSelect.value,
+          title: file.name.replace(/\.[^.]+$/, "") || "Ma fiche",
+          createdAt: createdAt + index,
+          blob: file
+        })));
+        await renderCoursePhotos();
+        document.getElementById("photo-status").textContent = `${selectedFiles.length} photo${selectedFiles.length > 1 ? "s" : ""} ajoutée${selectedFiles.length > 1 ? "s" : ""} en ${subjects[subjectSelect.value].name}.`;
+      } catch (error) {
+        status.className = "photo-status error";
+        status.textContent = error.name === "QuotaExceededError"
+          ? "Le stockage de l'appareil est plein. Supprime quelques photos puis réessaie."
+          : error.message || "Impossible d'enregistrer ces photos dans ce navigateur.";
+      } finally {
+        controls.removeAttribute("aria-busy");
+        document.getElementById("photo-camera").value = "";
+        document.getElementById("photo-files").value = "";
+        document.getElementById("photo-camera").disabled = false;
+        document.getElementById("photo-files").disabled = false;
+        subjectSelect.disabled = false;
+      }
+    }
+    document.getElementById("photo-subject").innerHTML = Object.entries(subjects)
+      .map(([key, subject]) => `<option value="${key}">${subject.emoji} ${subject.name}</option>`).join("");
+    document.getElementById("photo-subject").value = selectedPhotoSubject;
+    document.getElementById("photo-subject").addEventListener("change", event => {
+      selectedPhotoSubject = event.target.value;
+      renderCoursePhotos();
+    });
+    document.getElementById("photo-camera").addEventListener("change", event => addCoursePhotos(event.target.files));
+    document.getElementById("photo-files").addEventListener("change", event => addCoursePhotos(event.target.files));
     function renderSheets() {
       updatePageCopy();
       const items = allLessonsByPeriod(activePeriod);
@@ -530,8 +718,12 @@
       });
       document.querySelectorAll(".sheet-list-item").forEach(button => button.addEventListener("click", () => {
         selectedLesson = items[Number(button.dataset.index)];
+        selectedPhotoSubject = selectedLesson.s;
+        document.getElementById("photo-subject").value = selectedPhotoSubject;
         renderSheets();
       }));
+      document.getElementById("photo-subject").value = selectedPhotoSubject;
+      renderCoursePhotos();
       if (!selectedLesson) {
         document.getElementById("sheet-content").innerHTML = `<div class="empty-note">Aucune fiche pour cette période. Ajoute ta première fiche avec le bouton ci-dessus.</div>`;
         return;
