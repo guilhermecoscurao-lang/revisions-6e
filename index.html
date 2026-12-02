@@ -184,6 +184,8 @@
     .photo-card-details { padding: 10px; }
     .photo-card-details strong { display: block; overflow-wrap: anywhere; font-size: 13px; }
     .photo-card-details small { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .photo-ai-select { display: flex; align-items: center; gap: 7px; margin-top: 10px; color: #555b78; font-size: 12px; font-weight: 800; }
+    .photo-ai-select input { accent-color: var(--purple); }
     .photo-delete { margin-top: 9px; border: 1px solid #f1cbd0; border-radius: 9px; padding: 7px 10px; background: #fff7f8; color: #9d3d4b; font-weight: 800; }
     .photo-privacy { color: var(--muted); font-size: 12px; line-height: 1.5; }
     .lesson-lead { color: var(--muted); margin: 8px 0 22px; }
@@ -334,9 +336,11 @@
             <input class="photo-input" id="photo-files" type="file" accept="image/*" multiple aria-label="Choisir des photos dans les fichiers">
             <label class="button secondary" for="photo-files">🖼️ Choisir des photos</label>
           </div>
-          <p class="photo-privacy">Tes photos restent dans le stockage de ce navigateur sur cet appareil. Elles ne sont pas envoyées au professeur IA ni à un autre service.</p>
+          <p class="photo-privacy">Tes photos restent sur cet appareil. Coche jusqu'à 3 photos, puis clique sur le bouton pour les envoyer à Google Gemini et créer une fiche de révision. Rien n'est envoyé avant ce clic.</p>
           <p class="photo-status" id="photo-status" role="status" aria-live="polite"></p>
           <div class="photo-grid" id="photo-grid" aria-label="Photos de la matière sélectionnée"></div>
+          <p class="photo-status" id="photo-ai-status" role="status" aria-live="polite"></p>
+          <div class="panel-actions"><button class="button primary" id="photo-create-sheet" type="button" disabled>✨ Créer une fiche de révision avec le professeur IA</button></div>
         </section>
         <div class="sheet-layout"><div class="sheet-list" id="sheet-list" aria-label="Liste des fiches"></div><article class="sheet-content" id="sheet-content" aria-live="polite"></article></div>
       </section>
@@ -433,6 +437,7 @@
     let activePeriod = getCurrentPeriod();
     let selectedLesson = null;
     let selectedPhotoSubject = "francais";
+    const selectedPhotoIds = new Set();
     let photoDatabasePromise = null;
     let photoObjectUrls = [];
     let photoRenderVersion = 0;
@@ -484,7 +489,13 @@
         const topic = lessons.find(item => item.p === activePeriod && item.s === key);
         return `<button class="subject-card" data-subject="${key}"><span class="subject-top"><span class="subject-emoji">${subject.emoji}</span><span class="pill">${topic ? "1 fiche" : "À venir"}</span></span><strong>${subject.name}</strong><p>${topic ? topic.title : "Une nouvelle notion à découvrir"}</p><span class="open-hint">Ouvrir les fiches →</span></button>`;
       }).join("");
-      document.querySelectorAll(".subject-card").forEach(button => button.addEventListener("click", () => { selectedPhotoSubject = button.dataset.subject; selectedLesson = lessons.find(item => item.p === activePeriod && item.s === button.dataset.subject); showView("sheets"); renderSheets(); }));
+      document.querySelectorAll(".subject-card").forEach(button => button.addEventListener("click", () => {
+        if (selectedPhotoSubject !== button.dataset.subject) selectedPhotoIds.clear();
+        selectedPhotoSubject = button.dataset.subject;
+        selectedLesson = lessons.find(item => item.p === activePeriod && item.s === button.dataset.subject);
+        showView("sheets");
+        renderSheets();
+      }));
       renderStats();
     }
     function setPeriod(period) { activePeriod = period; document.getElementById("period-select").value = String(period); renderHome(); updatePageCopy(); }
@@ -558,6 +569,7 @@
         document.getElementById("photo-library-title").textContent = `Mes photos de cours · ${subjectName}`;
         if (!photos.length) {
           status.textContent = `Aucune photo pour ${subjectName} pour le moment.`;
+          updatePhotoAIControls();
           return;
         }
         status.textContent = `${photos.length} photo${photos.length > 1 ? "s" : ""} pour ${subjectName}.`;
@@ -569,13 +581,26 @@
             <div class="photo-card-details">
               <strong>${escapeHtml(photo.title)}</strong>
               <small>${escapeHtml(subjectName)} · ${new Date(photo.createdAt).toLocaleDateString("fr-FR")}</small>
+              <label class="photo-ai-select"><input type="checkbox" data-photo-share="${escapeHtml(photo.id)}" ${selectedPhotoIds.has(photo.id) ? "checked" : ""}>Inclure dans la fiche IA</label>
               <button class="photo-delete" type="button" data-photo-id="${escapeHtml(photo.id)}" aria-label="Supprimer la photo ${escapeHtml(photo.title)}">Supprimer</button>
             </div>
           </article>`;
         }).join("");
+        grid.querySelectorAll("[data-photo-share]").forEach(input => input.addEventListener("change", () => {
+          if (input.checked && selectedPhotoIds.size >= 3) {
+            input.checked = false;
+            document.getElementById("photo-ai-status").className = "photo-status error";
+            document.getElementById("photo-ai-status").textContent = "Tu peux sélectionner jusqu'à 3 photos pour une fiche.";
+            return;
+          }
+          if (input.checked) selectedPhotoIds.add(input.dataset.photoShare);
+          else selectedPhotoIds.delete(input.dataset.photoShare);
+          updatePhotoAIControls();
+        }));
         grid.querySelectorAll(".photo-delete").forEach(button => button.addEventListener("click", async () => {
           button.disabled = true;
           try {
+            selectedPhotoIds.delete(button.dataset.photoId);
             await deleteCoursePhoto(button.dataset.photoId);
             await renderCoursePhotos();
           } catch (error) {
@@ -584,10 +609,20 @@
             button.disabled = false;
           }
         }));
+        updatePhotoAIControls();
       } catch (error) {
         if (version !== photoRenderVersion) return;
         status.className = "photo-status error";
         status.textContent = error.message || "Impossible de charger les photos de cette matière.";
+      }
+      function updatePhotoAIControls() {
+        const button = document.getElementById("photo-create-sheet");
+        const status = document.getElementById("photo-ai-status");
+        status.className = "photo-status";
+        button.disabled = selectedPhotoIds.size === 0;
+        status.textContent = selectedPhotoIds.size
+          ? `${selectedPhotoIds.size} photo${selectedPhotoIds.size > 1 ? "s" : ""} sélectionnée${selectedPhotoIds.size > 1 ? "s" : ""} pour la fiche.`
+          : "";
       }
     }
     async function addCoursePhotos(files) {
@@ -637,6 +672,8 @@
       .map(([key, subject]) => `<option value="${key}">${subject.emoji} ${subject.name}</option>`).join("");
     document.getElementById("photo-subject").value = selectedPhotoSubject;
     document.getElementById("photo-subject").addEventListener("change", event => {
+      selectedPhotoIds.clear();
+      document.getElementById("photo-ai-status").className = "photo-status";
       selectedPhotoSubject = event.target.value;
       renderCoursePhotos();
     });
@@ -718,6 +755,7 @@
       });
       document.querySelectorAll(".sheet-list-item").forEach(button => button.addEventListener("click", () => {
         selectedLesson = items[Number(button.dataset.index)];
+        if (selectedPhotoSubject !== selectedLesson.s) selectedPhotoIds.clear();
         selectedPhotoSubject = selectedLesson.s;
         document.getElementById("photo-subject").value = selectedPhotoSubject;
         renderSheets();
@@ -880,6 +918,110 @@
       answer.textContent = message;
       answer.className = `assistant-answer visible ${kind}`.trim();
     }
+    async function preparePhotoForGemini(photo) {
+      if (typeof createImageBitmap !== "function") {
+        throw new Error("Ce navigateur ne peut pas préparer les photos pour le professeur IA.");
+      }
+      const bitmap = await createImageBitmap(photo.blob);
+      try {
+        let scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+        let compressed = null;
+        for (let attempt = 0; attempt < 4; attempt += 1) {
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("Impossible de préparer cette photo.");
+          context.fillStyle = "#fff";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          compressed = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.78));
+          if (!compressed) throw new Error("Impossible de compresser cette photo.");
+          if (compressed.size <= 1400000) break;
+          compressed = null;
+          scale *= 0.75;
+        }
+        if (!compressed) throw new Error("Cette photo reste trop volumineuse. Essaie une photo plus légère.");
+        const dataUrl = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(new Error("Impossible de lire cette photo."));
+          reader.readAsDataURL(compressed);
+        });
+        if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/jpeg;base64,")) {
+          throw new Error("Le format de cette photo n'est pas pris en charge.");
+        }
+        return { mimeType: "image/jpeg", data: dataUrl.slice(dataUrl.indexOf(",") + 1) };
+      } finally {
+        bitmap.close();
+      }
+    }
+    document.getElementById("photo-create-sheet").addEventListener("click", async () => {
+      const button = document.getElementById("photo-create-sheet");
+      const status = document.getElementById("photo-ai-status");
+      const subject = document.getElementById("photo-subject").value;
+      const endpoint = getAssistantEndpoint();
+      if (!endpoint) {
+        status.className = "photo-status error";
+        status.textContent = "Le professeur IA n'est pas encore connecté. Demande à un adulte de terminer sa configuration.";
+        return;
+      }
+      if (selectedPhotoIds.size === 0 || selectedPhotoIds.size > 3) {
+        status.className = "photo-status error";
+        status.textContent = "Sélectionne entre 1 et 3 photos de cette matière.";
+        return;
+      }
+      button.disabled = true;
+      status.className = "photo-status";
+      status.textContent = "Préparation des photos pour Google Gemini…";
+      try {
+        const photos = (await getCoursePhotos(subject)).filter(photo => selectedPhotoIds.has(photo.id));
+        if (!photos.length) throw new Error("Les photos sélectionnées ne sont plus disponibles. Sélectionne-les à nouveau.");
+        const images = await Promise.all(photos.map(preparePhotoForGemini));
+        status.textContent = "Envoi des photos à Google Gemini et création de ta fiche…";
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task: "revision-sheet",
+            question: "Crée une fiche de révision claire et utile pour une élève de 6e à partir des photos de cours. Organise-la avec un titre, les notions essentielles, les définitions ou règles, un exemple simple et 3 questions pour s'entraîner avec leurs réponses à la fin. Respecte le contenu visible et signale les passages illisibles au lieu de les inventer.",
+            context: { subject: subjects[subject].name, period: currentPeriodInfo().title },
+            images
+          })
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch (_) {
+          throw new Error("Le serveur n'a pas renvoyé une réponse lisible.");
+        }
+        if (!response.ok) throw new Error(data.error || `Le serveur a rencontré une erreur (${response.status}).`);
+        if (!data.answer || typeof data.answer !== "string") throw new Error("Le professeur IA n'a pas créé de fiche.");
+        const sheet = {
+          id: `ai-${Date.now()}`,
+          p: activePeriod,
+          s: subject,
+          title: `Fiche de révision · ${subjects[subject].name}`,
+          lead: "Créée par le professeur IA à partir des photos choisies.",
+          body: data.answer,
+          tip: "Essaie de répondre aux questions sans regarder les réponses, puis vérifie avec ton cours.",
+          custom: true
+        };
+        customSheets.unshift(sheet);
+        localStorage.setItem(customSheetsKey, JSON.stringify(customSheets));
+        selectedLesson = sheet;
+        selectedPhotoSubject = subject;
+        selectedPhotoIds.clear();
+        document.getElementById("period-select").value = String(activePeriod);
+        renderHome();
+        showView("sheets");
+      } catch (error) {
+        console.error("Erreur de création de fiche depuis les photos :", error);
+        status.className = "photo-status error";
+        status.textContent = error.message || "Impossible de créer la fiche de révision.";
+        button.disabled = selectedPhotoIds.size === 0;
+      }
+    });
     document.getElementById("assistant-form").addEventListener("submit", async event => {
       event.preventDefault();
       const question = document.getElementById("assistant-question").value.trim();
