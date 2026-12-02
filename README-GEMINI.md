@@ -26,6 +26,6 @@ Après création et déploiement du Worker, mets uniquement son URL HTTPS dans l
 
 ## Confidentialité
 
-La question est envoyée à Google Gemini. Le front-end demande à l'élève de ne saisir aucune donnée personnelle. Une fiche est envoyée uniquement si elle coche explicitement « Partager la fiche ouverte » ; aucune autre fiche et aucun contenu complet de `localStorage` ne sont envoyés automatiquement.
+La question est envoyée à Google Gemini. Le front-end demande à l'élève de ne saisir aucune donnée personnelle. Le contenu d'une fiche de cours est transmis uniquement après un clic sur « Créer une fiche d'exercices ». Pour une question, une fiche n'est transmise que si l'élève coche explicitement « Partager la fiche ouverte ». Aucune autre fiche ni le contenu complet de `localStorage` ne sont envoyés automatiquement.
 
 Les photos des fiches de cours sont enregistrées dans IndexedDB, dans le navigateur de l'appareil. Elles ne sont envoyées à Google Gemini que si l'élève en sélectionne jusqu'à trois et clique sur « Créer une fiche de révision avec le professeur IA ». La fiche générée est enregistrée dans les fiches personnelles de ce navigateur. Les photos peuvent être supprimées depuis la galerie de leur matière ; le stockage du navigateur peut être effacé par l'élève ou le système.
