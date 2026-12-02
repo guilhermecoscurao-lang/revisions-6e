@@ -154,6 +154,7 @@
     }
     .sheet-form textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
     .form-message { min-height: 18px; color: #198252; font-size: 12px; font-weight: 800; }
+    .form-message.error { color: #a1394a; }
     .custom-pill { display: inline-flex; gap: 5px; align-items: center; color: #8c5a10; background: #fff3cf; }
     .sheet-list-item {
       width: 100%; display: block; text-align: left; border: 0; padding: 12px; border-radius: 11px;
@@ -209,6 +210,9 @@
     .feedback { min-height: 30px; margin: 14px 0 4px; font-size: 14px; font-weight: 800; }
     .feedback.good { color: #198252; }
     .feedback.try { color: #b4515d; }
+    .exercise-sheet-question { padding: 16px; margin: 14px 0; border-radius: 14px; background: #f7f6ff; }
+    .exercise-sheet-question h3 { margin-bottom: 8px; }
+    .exercise-sheet-question .question { margin: 8px 0 14px; }
     .panel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
     .progress-track { height: 9px; border-radius: 20px; background: #eeeff5; overflow: hidden; margin: 8px 0 22px; }
     .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, #6754d9, #9b8cff); transition: width .25s ease; border-radius: inherit; }
@@ -710,7 +714,7 @@
         </form>
         ${items.map((item, index) =>
           `<button class="sheet-list-item ${item === selectedLesson ? "selected" : ""}" data-index="${index}">
-            <small>${subjects[item.s].emoji} ${subjects[item.s].name}${item.custom ? " · Ma fiche" : ""}</small>
+            <small>${subjects[item.s].emoji} ${subjects[item.s].name}${item.exerciseSheet ? " · Exercices" : item.custom ? " · Ma fiche" : ""}</small>
             <strong>${escapeHtml(item.title)}</strong>
           </button>`
         ).join("")}`;
@@ -768,6 +772,10 @@
       }
       saved.sheets = [...new Set([...saved.sheets, selectedLesson.title])];
       saveProgress();
+      if (selectedLesson.exerciseSheet) {
+        renderExerciseSheetContent(selectedLesson);
+        return;
+      }
       document.getElementById("sheet-content").innerHTML =
         `<div class="eyebrow">${subjects[selectedLesson.s].emoji} ${subjects[selectedLesson.s].name} · ${periods[selectedLesson.p - 1].title}</div>
         ${selectedLesson.custom ? '<div class="pill custom-pill">✍️ Ma fiche personnelle</div>' : ""}
@@ -775,10 +783,166 @@
         <p class="lesson-lead">${escapeHtml(selectedLesson.lead)}</p>
         <div class="lesson-box"><h3>À retenir</h3><p>${escapeHtml(selectedLesson.body).replace(/\n/g, "<br>")}</p></div>
         <div class="lesson-box tip"><h3>💡 Le petit truc en plus</h3><p>${escapeHtml(selectedLesson.tip)}</p></div>
-        ${selectedLesson.custom ? '<p class="fine-print">Cette fiche est enregistrée uniquement dans ce navigateur sur cet appareil.</p>' : '<div class="panel-actions"><button class="button primary" id="try-sheet">Je m\'entraîne sur cette fiche →</button></div>'}`;
+        ${selectedLesson.custom ? '<p class="fine-print">Cette fiche est enregistrée uniquement dans ce navigateur sur cet appareil.</p>' : ""}
+        <div class="panel-actions"><button class="button primary" id="create-exercises">📝 Créer une fiche d'exercices</button>${selectedLesson.custom ? "" : '<button class="button secondary" id="try-sheet">Je m\'entraîne sur cette fiche →</button>'}</div>
+        <p class="fine-print">En cliquant, le contenu de cette fiche sera envoyé à Google Gemini pour créer des exercices. La fiche créée sera enregistrée sur cet appareil.</p>
+        <p class="form-message" id="exercise-create-status" role="status" aria-live="polite"></p>`;
+      document.getElementById("create-exercises").addEventListener("click", event => {
+        createExerciseSheetFromLesson(selectedLesson, event.currentTarget);
+      });
       if (!selectedLesson.custom) {
         document.getElementById("try-sheet").addEventListener("click", () => { dailyLesson = selectedLesson; dailyAnswered = false; showView("daily"); renderDaily(); });
       }
+    }
+    function isValidExerciseQuestions(questions) {
+      return Array.isArray(questions) && questions.length === 3 && questions.every(question =>
+        question && typeof question.question === "string" && question.question.trim() &&
+        Array.isArray(question.choices) && question.choices.length === 3 &&
+        question.choices.every(choice => typeof choice === "string" && choice.trim()) &&
+        Number.isInteger(question.answerIndex) && question.answerIndex >= 0 && question.answerIndex < 3 &&
+        typeof question.explanation === "string"
+      );
+    }
+    async function createExerciseSheetFromLesson(lesson, button) {
+      const status = document.getElementById("exercise-create-status");
+      const endpoint = getAssistantEndpoint();
+      if (!endpoint) {
+        status.className = "form-message error";
+        status.textContent = "Le professeur IA n'est pas encore connecté. Demande à un adulte de terminer sa configuration.";
+        return;
+      }
+      button.disabled = true;
+      status.className = "form-message";
+      status.textContent = "Le professeur IA prépare trois questions faciles…";
+      try {
+        const content = [lesson.lead, lesson.body, lesson.tip].filter(Boolean).join("\n\n").slice(0, 6000);
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task: "exercise-sheet",
+            question: "Crée une fiche de trois questions à choix multiples à partir de cette fiche de cours.",
+            context: {
+              title: lesson.title,
+              subject: subjects[lesson.s].name,
+              period: periods[lesson.p - 1].title,
+              content
+            }
+          })
+        });
+        let data;
+        try {
+          data = await response.json();
+        } catch (_) {
+          throw new Error("Le serveur n'a pas renvoyé une réponse lisible.");
+        }
+        if (!response.ok) throw new Error(data.error || `Le serveur a rencontré une erreur (${response.status}).`);
+        if (!isValidExerciseQuestions(data.questions)) throw new Error("Le professeur IA n'a pas préparé une fiche d'exercices utilisable.");
+        const exerciseSheet = {
+          id: `exercise-${Date.now()}`,
+          p: lesson.p,
+          s: lesson.s,
+          title: `Exercices : ${lesson.title}`,
+          lead: "Choisis une réponse pour chaque question. Tu verras tout de suite si elle est juste.",
+          body: "",
+          tip: "",
+          custom: true,
+          exerciseSheet: true,
+          questions: data.questions,
+          responses: [],
+          sourceSheetId: lesson.id || "",
+          sourceTitle: lesson.title,
+          sourcePeriod: lesson.p,
+          sourceSubject: lesson.s
+        };
+        customSheets.unshift(exerciseSheet);
+        try {
+          localStorage.setItem(customSheetsKey, JSON.stringify(customSheets));
+        } catch (error) {
+          customSheets.shift();
+          throw error;
+        }
+        activePeriod = lesson.p;
+        selectedPhotoSubject = lesson.s;
+        selectedLesson = exerciseSheet;
+        document.getElementById("period-select").value = String(activePeriod);
+        renderHome();
+        renderSheets();
+      } catch (error) {
+        console.error("Erreur de création de la fiche d'exercices :", error);
+        status.className = "form-message error";
+        status.textContent = error.message || "Impossible de créer la fiche d'exercices.";
+      } finally {
+        if (button.isConnected) button.disabled = false;
+      }
+    }
+    function renderExerciseSheetContent(sheet) {
+      const container = document.getElementById("sheet-content");
+      if (!isValidExerciseQuestions(sheet.questions)) {
+        container.innerHTML = `<div class="empty-note">Cette fiche d'exercices ne peut pas être affichée.</div>`;
+        return;
+      }
+      const responses = Array.isArray(sheet.responses) ? sheet.responses : [];
+      const answeredCount = sheet.questions.filter((_, index) => Number.isInteger(responses[index])).length;
+      const correctCount = sheet.questions.filter((question, index) => responses[index] === question.answerIndex).length;
+      container.innerHTML =
+        `<div class="eyebrow">${subjects[sheet.s].emoji} ${subjects[sheet.s].name} · Fiche d'exercices</div>
+        <div class="pill custom-pill">📝 Exercices sur une fiche de cours</div>
+        <h2 style="margin-top:9px">${escapeHtml(sheet.title)}</h2>
+        <p class="lesson-lead">${escapeHtml(sheet.lead)}</p>
+        <div class="lesson-box"><strong>Résultat : ${correctCount} bonne${correctCount > 1 ? "s" : ""} réponse${correctCount > 1 ? "s" : ""} sur ${answeredCount} question${answeredCount > 1 ? "s" : ""} répondue${answeredCount > 1 ? "s" : ""}.</strong></div>
+        ${sheet.questions.map((question, questionIndex) => {
+          const response = Number.isInteger(responses[questionIndex]) ? responses[questionIndex] : null;
+          const answered = response !== null;
+          const right = response === question.answerIndex;
+          return `<section class="exercise-sheet-question">
+            <h3>Question ${questionIndex + 1}</h3>
+            <p class="question">${escapeHtml(question.question)}</p>
+            <div class="answer-list">${question.choices.map((choice, choiceIndex) =>
+              `<button class="answer exercise-choice ${answered && choiceIndex === question.answerIndex ? "correct" : answered && choiceIndex === response ? "wrong" : ""}" data-question-index="${questionIndex}" data-choice-index="${choiceIndex}" ${answered ? "disabled" : ""}>${escapeHtml(choice)}</button>`
+            ).join("")}</div>
+            <div class="feedback ${answered ? right ? "good" : "try" : ""}" role="status" aria-live="polite">${answered ? right ? `Bravo ! ${escapeHtml(question.explanation)}` : `La bonne réponse était : ${escapeHtml(question.choices[question.answerIndex])}. ${escapeHtml(question.explanation)}` : ""}</div>
+          </section>`;
+        }).join("")}
+        <p class="form-message" id="exercise-save-status" role="status" aria-live="polite"></p>
+        <div class="panel-actions"><button class="button secondary" id="reset-exercises" type="button">Recommencer</button><button class="button primary" id="back-to-course-sheet" type="button">Retour à la fiche de cours</button></div>`;
+      container.querySelectorAll(".exercise-choice").forEach(button => button.addEventListener("click", () => {
+        const questionIndex = Number(button.dataset.questionIndex);
+        const choiceIndex = Number(button.dataset.choiceIndex);
+        const previousResponses = sheet.responses;
+        const updatedResponses = Array.isArray(previousResponses) ? [...previousResponses] : [];
+        if (Number.isInteger(updatedResponses[questionIndex])) return;
+        updatedResponses[questionIndex] = choiceIndex;
+        sheet.responses = updatedResponses;
+        try {
+          localStorage.setItem(customSheetsKey, JSON.stringify(customSheets));
+          renderSheets();
+        } catch (error) {
+          sheet.responses = previousResponses;
+          console.error("Erreur d'enregistrement des réponses :", error);
+          document.getElementById("exercise-save-status").textContent = "Impossible d'enregistrer ta réponse sur cet appareil.";
+        }
+      }));
+      document.getElementById("reset-exercises").addEventListener("click", () => {
+        const previousResponses = sheet.responses;
+        sheet.responses = [];
+        try {
+          localStorage.setItem(customSheetsKey, JSON.stringify(customSheets));
+          renderSheets();
+        } catch (error) {
+          sheet.responses = previousResponses;
+          console.error("Erreur de remise à zéro des exercices :", error);
+          document.getElementById("exercise-save-status").textContent = "Impossible de recommencer les exercices pour le moment.";
+        }
+      });
+      document.getElementById("back-to-course-sheet").addEventListener("click", () => {
+        const source = customSheets.find(item => item.id === sheet.sourceSheetId) ||
+          customSheets.find(item => item.title === sheet.sourceTitle && item.p === sheet.sourcePeriod && item.s === sheet.sourceSubject) ||
+          lessons.find(item => item.title === sheet.sourceTitle && item.p === sheet.sourcePeriod && item.s === sheet.sourceSubject);
+        if (!source) return;
+        selectedLesson = source;
+        renderSheets();
+      });
     }
     function renderDaily() {
       updatePageCopy();
