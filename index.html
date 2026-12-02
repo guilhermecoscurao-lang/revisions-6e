@@ -984,7 +984,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             task: "revision-sheet",
-            question: "Crée une fiche de révision claire et utile pour une élève de 6e à partir des photos de cours. Organise-la avec un titre, les notions essentielles, les définitions ou règles, un exemple simple et 3 questions pour s'entraîner avec leurs réponses à la fin. Respecte le contenu visible et signale les passages illisibles au lieu de les inventer.",
+            question: "Crée une fiche de révision très simple à comprendre pour une élève de 6e, à partir uniquement des photos de cours. Utilise des mots faciles et des phrases courtes. Garde au maximum 5 idées importantes, explique les mots difficiles, ajoute un exemple très simple et 3 petites questions avec leurs réponses dans une partie séparée à la fin. Respecte le contenu visible et signale les passages illisibles au lieu de les inventer.",
             context: { subject: subjects[subject].name, period: currentPeriodInfo().title },
             images
           })
